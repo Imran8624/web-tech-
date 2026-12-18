@@ -16,10 +16,13 @@ import {
   ArrowRight,
   PackageCheck,
   Globe,
-  ArrowRightLeft
+  ArrowRightLeft,
+  Send,
+  Hand
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { NearbyRidersTransferCard } from '../components/NearbyRidersTransferCard';
+import { SignAvatar3D, SIGN_DICTIONARY, resolveSignFromText } from '../components/SignAvatar3D';
 
 export const MerchantPortal = () => {
   const { 
@@ -29,6 +32,7 @@ export const MerchantPortal = () => {
     speakText, 
     notifyOrderAppeared, 
     notifyOrderReady,
+    sendCustomerMessage,
     notificationsList = [],
     language = 'en',
     setLanguage,
@@ -38,10 +42,24 @@ export const MerchantPortal = () => {
   } = useApp();
 
   const [orderReady, setOrderReady] = useState(order.status === 'en_route' || order.status === 'arrived' || order.status === 'delivered');
+  const [merchantSignKey, setMerchantSignKey] = useState('FOOD PICKED UP');
+  const [merchantCommand, setMerchantCommand] = useState('');
+
+  // Triggered when merchant clicks a sign command or types a message
+  const handleMerchantSign = (signKey, customMsg = null) => {
+    setMerchantSignKey(signKey);
+    triggerVisualAlert('cyan');
+    const label = customMsg || SIGN_DICTIONARY[signKey]?.label || signKey;
+    if (sendCustomerMessage) {
+      sendCustomerMessage(`[Merchant] ${label}`);
+    }
+    speakText(`Merchant message to rider: ${label}`);
+  };
 
   // Triggered when merchant marks order ready for pickup
   const handleNotifyRiderAndCustomer = () => {
     setOrderReady(true);
+    setMerchantSignKey('FOOD PICKED UP');
     notifyOrderReady();
     updateOrderStatus('en_route');
     triggerVisualAlert('cyan');
@@ -62,7 +80,7 @@ export const MerchantPortal = () => {
   const merchantNotifs = notificationsList.filter(n => n.targetRole === 'merchant' || n.targetRole === 'all');
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6 space-y-6 pb-20">
+    <div className="w-full py-4 sm:py-6 space-y-6 pb-20">
       
       {/* MERCHANT HEADER BAR */}
       <div className="glass-panel rounded-3xl p-6 border-2 border-amber-500/40 bg-gradient-to-r from-slate-900 via-slate-950 to-slate-900 shadow-xl flex flex-wrap items-center justify-between gap-4">
@@ -239,6 +257,76 @@ export const MerchantPortal = () => {
           </button>
         </div>
 
+      </div>
+
+      {/* MERCHANT-TO-RIDER HUMAN SIGN BRIDGE */}
+      <div className="glass-panel rounded-3xl p-6 border border-white/10 space-y-5 shadow-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-400">
+              <Hand className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-white">Kitchen-to-Rider Sign Bridge</h3>
+              <p className="text-xs text-slate-400">Click a command or type a note to sign directly to Rider Alex</p>
+            </div>
+          </div>
+          <span className="text-xs font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-full">
+            Active: {merchantSignKey}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-5">
+            <SignAvatar3D activeSignKey={merchantSignKey} height="280px" />
+          </div>
+
+          <div className="lg:col-span-7 space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {Object.keys(SIGN_DICTIONARY).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleMerchantSign(key)}
+                  className={`p-2.5 rounded-xl text-xs font-bold text-left transition flex items-center justify-between ${
+                    merchantSignKey === key
+                      ? 'bg-amber-400 text-slate-950 shadow-md'
+                      : 'bg-slate-950/80 hover:bg-slate-800 text-slate-200 border border-white/10'
+                  }`}
+                >
+                  <span className="truncate">{SIGN_DICTIONARY[key].label}</span>
+                  <span>{SIGN_DICTIONARY[key].icon}</span>
+                </button>
+              ))}
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!merchantCommand.trim()) return;
+                const matched = resolveSignFromText(merchantCommand);
+                handleMerchantSign(matched, merchantCommand);
+                setMerchantCommand('');
+              }}
+              className="flex gap-2"
+            >
+              <input
+                type="text"
+                value={merchantCommand}
+                onChange={(e) => setMerchantCommand(e.target.value)}
+                placeholder="Type command to Rider Alex (e.g. order ready, thank you, gate code)..."
+                className="flex-1 px-4 py-2.5 bg-slate-950/80 border border-white/15 rounded-xl text-xs text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2.5 bg-gradient-to-r from-amber-400 to-cyan-400 text-slate-950 font-extrabold text-xs rounded-xl hover:brightness-110 transition flex items-center gap-1.5"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Send & Sign</span>
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
 
       {/* KITCHEN DISPATCH: NEARBY COURIERS TRANSFER RADAR */}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { SignAvatar3D, SIGN_DICTIONARY } from '../components/SignAvatar3D';
+import { SignAvatar3D, SIGN_DICTIONARY, resolveSignFromText } from '../components/SignAvatar3D';
 import { LiveGpsTrackerMap } from '../components/LiveGpsTrackerMap';
 import { SUPPORTED_LANGUAGES, RIDER_QUICK_SIGNS } from '../constants/languages';
 import { translateChatMessage } from '../constants/communicationTranslations';
@@ -164,6 +164,7 @@ export const RiderDashboard = ({ onOpenVoiceAgent }) => {
 
   // 3D Avatar & Sign Communication States
   const [activeSignKey, setActiveSignKey] = useState("HELLO");
+  const [lastSyncedMsgCount, setLastSyncedMsgCount] = useState(order?.chatMessages?.length || 0);
   const [selectedLanguage, setSelectedLanguage] = useState(SUPPORTED_LANGUAGES[0]);
   const [customSimText, setCustomSimText] = useState("");
 
@@ -385,9 +386,10 @@ export const RiderDashboard = ({ onOpenVoiceAgent }) => {
   const handleSimulateCustomerInput = (e) => {
     e.preventDefault();
     if (!customSimText.trim()) return;
+    const matchedSign = resolveSignFromText(customSimText);
     sendCustomerMessage(customSimText);
     setCustomSimText("");
-    setActiveSignKey("LEAVE AT DOOR");
+    setActiveSignKey(matchedSign);
   };
 
   const handleSimulateLanguageMsg = (lang) => {
@@ -397,12 +399,28 @@ export const RiderDashboard = ({ onOpenVoiceAgent }) => {
     setActiveSignKey(lang.code === 'ja' ? 'THANK YOU' : 'LEAVE AT DOOR');
   };
 
+  // Auto-sign latest incoming customer/merchant message when chat updates
+  useEffect(() => {
+    const msgs = order?.chatMessages || [];
+    if (msgs.length > lastSyncedMsgCount) {
+      const latest = msgs[msgs.length - 1];
+      if (latest && latest.sender !== 'rider') {
+        const text = latest.originalText || latest.text || '';
+        setActiveSignKey(resolveSignFromText(text));
+      }
+      setLastSyncedMsgCount(msgs.length);
+    }
+  }, [order?.chatMessages, lastSyncedMsgCount]);
+
   const handleRiderQuickTap = (signItem) => {
-    setActiveSignKey(signItem.key || "HELLO");
+    const resolved = SIGN_DICTIONARY[signItem.key]
+      ? signItem.key
+      : resolveSignFromText(signItem.label || signItem.key || 'HELLO');
+    setActiveSignKey(resolved);
     const currentLangCode = language || 'en';
     const translatedMsg = signItem.translations ? (signItem.translations[currentLangCode] || signItem.translations['en']) : signItem.label;
-    sendRiderResponse(translatedMsg, signItem.key || signItem.label, signItem.translations);
-    // Award +20 SignCoins for using 3D Sign Assist!
+    sendRiderResponse(translatedMsg, resolved, signItem.translations);
+    // Award +20 SignCoins for using Sign Assist!
     if (awardRiderCoins) {
       awardRiderCoins(20, `Sign Assist Quick Sign: ${signItem.label}`);
     }
@@ -457,7 +475,7 @@ export const RiderDashboard = ({ onOpenVoiceAgent }) => {
   const currentStatusObj = getStatusColor(order.status);
 
   return (
-    <div className="max-w-4xl mx-auto px-2 sm:px-4 py-4 space-y-4 pb-24">
+    <div className="w-full py-4 space-y-4 pb-24">
 
       {/* TOP RIDER HEADER BAR WITH CREDENTIALS EDITOR */}
       <div className="glass-panel rounded-3xl p-5 border-2 border-cyan-500/40 flex flex-wrap items-center justify-between gap-4 bg-slate-900/90 shadow-xl">
@@ -1476,20 +1494,20 @@ export const RiderDashboard = ({ onOpenVoiceAgent }) => {
           {/* REAL-TIME 3D SIGN LANGUAGE AVATAR & CONVERSATION HUB */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
 
-            {/* 3D SIGN AVATAR CARD */}
+            {/* HUMAN SIGN INTERPRETER CARD */}
             <div className="md:col-span-6 glass-panel rounded-2xl p-4 border border-slate-800 flex flex-col justify-between space-y-3 bg-slate-900/70">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-cyan-400 animate-ping" />
-                  <span className="font-bold text-xs text-white uppercase tracking-wider">SignShift 3D Sign Engine</span>
+                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="font-bold text-xs text-white uppercase tracking-wider">Human Sign Interpreter</span>
                 </div>
                 <span className="text-[10px] text-cyan-300 font-mono bg-cyan-950 px-2 py-0.5 rounded border border-cyan-800">
                   ASL / ISL Bridge
                 </span>
               </div>
 
-              <div className="w-full flex-1 min-h-[300px] flex items-center justify-center">
-                <SignAvatar3D activePhraseKey={activeSignKey} />
+              <div className="w-full flex-1">
+                <SignAvatar3D activePhraseKey={activeSignKey} height="320px" />
               </div>
 
               <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
@@ -1517,14 +1535,19 @@ export const RiderDashboard = ({ onOpenVoiceAgent }) => {
                 <div className="grid grid-cols-2 gap-2">
                   {riderSignsList.slice(0, 6).map((item, idx) => {
                     const transLabel = item.translations ? (item.translations[language] || item.translations.en || item.label) : item.label;
+                    const isActive = activeSignKey === item.key;
                     return (
                       <button
                         key={idx}
                         onClick={() => handleRiderQuickTap(item)}
-                        className="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-cyan-400 rounded-xl text-left text-xs font-bold transition flex items-center gap-2 group"
+                        className={`p-2.5 rounded-xl text-left text-xs font-bold transition flex items-center gap-2 group border ${
+                          isActive
+                            ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 shadow-md'
+                            : 'bg-slate-950 hover:bg-slate-800 border-slate-800 hover:border-cyan-400 text-slate-200'
+                        }`}
                       >
                         <span className="text-lg group-hover:scale-110 transition">{item.icon}</span>
-                        <span className="text-slate-200 group-hover:text-cyan-300 truncate">{transLabel}</span>
+                        <span className="group-hover:text-cyan-300 truncate">{transLabel}</span>
                       </button>
                     );
                   })}
@@ -1564,20 +1587,20 @@ export const RiderDashboard = ({ onOpenVoiceAgent }) => {
                 </div>
               </div>
 
-              {/* Simulate Customer Message for testing */}
+              {/* Type Command / Message to Sign */}
               <form onSubmit={handleSimulateCustomerInput} className="pt-2 border-t border-slate-800 flex gap-2">
                 <input
                   type="text"
                   value={customSimText}
                   onChange={(e) => setCustomSimText(e.target.value)}
-                  placeholder="Simulate customer instruction (e.g. Leave at door)..."
-                  className="flex-1 px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none"
+                  placeholder="Type command to sign (e.g. Gate code, Outside, Thank you)..."
+                  className="flex-1 px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:border-cyan-400 focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="px-3 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl text-xs"
+                  className="px-3.5 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl text-xs transition"
                 >
-                  Send
+                  Send & Sign
                 </button>
               </form>
 

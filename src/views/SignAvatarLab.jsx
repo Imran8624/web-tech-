@@ -70,7 +70,7 @@ export const SignAvatarLab = () => {
   const currentMode = avatarMode || 'human';
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 space-y-8 pb-24">
+    <div className="w-full py-6 space-y-8 pb-24">
       
       {/* HEADER BAR */}
       <div className="glass-panel rounded-3xl p-6 border-2 border-purple-500/40 bg-gradient-to-r from-slate-900 via-slate-950 to-slate-900 shadow-xl flex flex-wrap items-center justify-between gap-4">

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { LiveGpsTrackerMap } from '../components/LiveGpsTrackerMap';
-import { SignAvatar3D, SIGN_DICTIONARY } from '../components/SignAvatar3D';
+import { SignAvatar3D, SIGN_DICTIONARY, resolveSignFromText } from '../components/SignAvatar3D';
 import { SUPPORTED_LANGUAGES } from '../constants/languages';
 import { DIRECT_COMM_UI, translateChatMessage, getPromptTranslations, LANG_LOCALES } from '../constants/communicationTranslations';
 import { 
@@ -803,6 +803,7 @@ export const CustomerTracker = ({ onOpenVoiceAgent }) => {
   const handleSendTextMessage = (e) => {
     e.preventDefault();
     if (!inputText.trim()) return;
+    setActiveMirrorSign(resolveSignFromText(inputText));
     sendCustomerMessage(inputText);
     setInputText("");
     triggerHaptic([50]);
@@ -863,7 +864,7 @@ export const CustomerTracker = ({ onOpenVoiceAgent }) => {
   });
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-8 pb-32 text-slate-100 font-sans selection:bg-[#00F2FE] selection:text-slate-950">
+    <div className="w-full py-4 sm:py-6 space-y-8 pb-32 text-slate-100 font-sans selection:bg-[#00F2FE] selection:text-slate-950">
       
       {/* -------------------------------------------------------------
           TOP BAR: OBSIDIAN GLASS DOCK (ADDRESS, SEARCH, COINS, PROFILE)

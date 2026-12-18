@@ -21,7 +21,8 @@ import {
   LogOut,
   MapPin,
   Edit3,
-  Globe
+  Globe,
+  Hand
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -149,13 +150,13 @@ export const AuthLoginView = () => {
       
       {/* BRAND LOGO CARD */}
       <div className="text-center space-y-2">
-        <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-cyan-500 via-emerald-400 to-cyan-300 p-1 mx-auto shadow-xl shadow-cyan-500/20 flex items-center justify-center">
-          <div className="w-full h-full bg-slate-950 rounded-[20px] flex items-center justify-center font-bold text-3xl text-cyan-300">
-            🤟
+        <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-400 via-teal-300 to-emerald-400 p-[1.5px] mx-auto shadow-xl shadow-cyan-500/20 flex items-center justify-center">
+          <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center text-cyan-300">
+            <Hand className="w-7 h-7" />
           </div>
         </div>
-        <h2 className="text-2xl font-black text-white tracking-tight">{t('app_title', 'SignShift Delivery')}</h2>
-        <p className="text-xs text-slate-400 font-medium">{t('auth_subtitle', 'Inclusive Credentials & Multi-Role Database Portal')}</p>
+        <h2 className="text-2xl font-extrabold text-white tracking-tight">{t('app_title', 'SignShift Delivery')}</h2>
+        <p className="text-xs text-slate-400 font-medium">{t('auth_subtitle', 'Choose your portal to sign in or try a 1-tap demo')}</p>
 
         {/* Auth Language Switcher */}
         <div className="inline-flex items-center bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1 mt-1 shadow-sm">
@@ -219,7 +220,7 @@ export const AuthLoginView = () => {
         </div>
       ) : (
       /* MAIN LOGIN / REGISTER CARD */
-      <div className="glass-panel rounded-3xl p-6 sm:p-8 border-2 border-cyan-500/50 bg-slate-900/95 space-y-6 shadow-2xl">
+      <div className="glass-panel rounded-3xl p-6 sm:p-8 border border-white/15 space-y-6 shadow-2xl">
         
         {/* Auth Mode Toggle (Sign In vs Create Account) */}
         <div className="flex bg-slate-950 p-1 rounded-2xl border border-slate-800 text-xs font-bold">

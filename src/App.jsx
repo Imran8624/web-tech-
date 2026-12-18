@@ -37,7 +37,7 @@ const MainLayout = () => {
       <NotificationToast />
 
       {/* Main View Router - Strict Role Portal Isolation */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <main className="flex-1 w-full max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 pt-4 sm:pt-6 pb-24 md:pb-10">
         {/* If Authenticated: ONLY the user's authorized role portal is rendered */}
         {isAuthenticated && user?.role === 'customer' && (
           <CustomerTracker onOpenVoiceAgent={() => setIsVoiceAgentOpen(true)} />

@@ -1547,7 +1547,7 @@ export const AppProvider = ({ children }) => {
     triggerVisualAlert('gold');
     try {
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
-    } catch (e) {}
+    } catch (e) { }
     pushNotification({
       targetRole: 'rider',
       title: `🪙 +${addAmt} SignCoins Awarded!`,
@@ -1609,7 +1609,7 @@ export const AppProvider = ({ children }) => {
     triggerVisualAlert('gold');
     try {
       confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 } });
-    } catch (e) {}
+    } catch (e) { }
 
     pushNotification({
       targetRole: 'rider',
@@ -1656,7 +1656,7 @@ export const AppProvider = ({ children }) => {
     triggerVisualAlert('gold');
     try {
       confetti({ particleCount: 80, spread: 80, origin: { y: 0.5 } });
-    } catch (e) {}
+    } catch (e) { }
 
     pushNotification({
       targetRole: 'rider',
@@ -1779,7 +1779,7 @@ export const AppProvider = ({ children }) => {
 
       try {
         confetti({ particleCount: 75, spread: 80, origin: { y: 0.6 } });
-      } catch (e) {}
+      } catch (e) { }
 
       pushNotification({
         targetRole: 'customer',
@@ -2043,19 +2043,16 @@ export const AppProvider = ({ children }) => {
       setCustomerWallet,
       awardCustomerCoins
     }}>
-      <div className={`min-h-screen ${
-        theme === 'neon' ? 'high-contrast-neon theme-neon' :
-        theme === 'solar-light' ? 'theme-solar-light' :
-        theme === 'tritanopia' ? 'theme-tritanopia' :
-        theme === 'protanopia' ? 'theme-protanopia' :
-        theme === 'oled-midnight' ? 'theme-oled-midnight' :
-        theme === 'amber-night' ? 'theme-amber-night' : 'theme-dark'
-      } font-size-${fontSize} ${
-        fontFamily === 'lexend' ? 'font-family-lexend' :
-        fontFamily === 'dyslexic' ? 'font-family-dyslexic' : ''
-      } ${enhancedLineHeight ? 'enhanced-line-height' : ''} ${
-        highTextWeight ? 'high-text-weight' : ''
-      } ${reducedMotion ? 'reduced-motion' : ''}`}>
+      <div className={`min-h-screen ${theme === 'neon' ? 'high-contrast-neon theme-neon' :
+          theme === 'solar-light' ? 'theme-solar-light' :
+            theme === 'tritanopia' ? 'theme-tritanopia' :
+              theme === 'protanopia' ? 'theme-protanopia' :
+                theme === 'oled-midnight' ? 'theme-oled-midnight' :
+                  theme === 'amber-night' ? 'theme-amber-night' : 'theme-dark'
+        } font-size-${fontSize} ${fontFamily === 'lexend' ? 'font-family-lexend' :
+          fontFamily === 'dyslexic' ? 'font-family-dyslexic' : ''
+        } ${enhancedLineHeight ? 'enhanced-line-height' : ''} ${highTextWeight ? 'high-text-weight' : ''
+        } ${reducedMotion ? 'reduced-motion' : ''}`}>
         {screenFlash && (
           <div
             className={`fixed inset-0 z-50 pointer-events-none ${screenFlash === 'cyan' ? 'animate-screen-flash-cyan bg-brand-cyan/40' : 'animate-screen-flash-gold bg-brand-yellow/40'

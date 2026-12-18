@@ -13,25 +13,38 @@ import {
   Sparkles,
   ShieldCheck,
   Palette,
-  Sun,
   Moon,
-  Smartphone,
   Bike,
   Package,
   Store,
-  Bot,
-  Layers,
+  UserCheck,
   CheckCircle2,
   RefreshCw,
   Minus,
   Plus,
-  ZoomIn,
-  ZoomOut,
-  AlignLeft,
   BookOpen,
   Globe,
   Lock
 } from 'lucide-react';
+
+const ToggleSwitch = ({ checked, onChange, label }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    onClick={() => onChange(!checked)}
+    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-cyan-400 ${
+      checked ? 'bg-cyan-400' : 'bg-slate-700'
+    }`}
+  >
+    <span
+      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-slate-950 shadow transition duration-200 ${
+        checked ? 'translate-x-5' : 'translate-x-0'
+      }`}
+    />
+  </button>
+);
 
 export const AccessibilityToolbar = ({ isOpen, onClose }) => {
   const {
@@ -39,7 +52,6 @@ export const AccessibilityToolbar = ({ isOpen, onClose }) => {
     setTheme,
     sectorColors = {},
     activeSectorKey,
-    activeSectorBg,
     updateSectorColor,
     applySectorPreset,
     resetSectorColors,
@@ -70,21 +82,18 @@ export const AccessibilityToolbar = ({ isOpen, onClose }) => {
     speakText,
     language = 'en',
     setLanguage,
-    t = (k) => k,
     SUPPORTED_LANGUAGES = []
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState('display'); // Default to display/font or themes
+  const [activeTab, setActiveTab] = useState('display');
+  const [selectedSectorId, setSelectedSectorId] = useState(activeSectorKey || 'rider');
 
   if (!isOpen) return null;
 
-  // Utility to determine solid contrasting text color (dark or light)
   const getContrastColor = (hex) => {
     if (!hex || typeof hex !== 'string') return '#ffffff';
     let cleanHex = hex.replace('#', '').trim();
-    if (cleanHex.length === 8) {
-      cleanHex = cleanHex.substring(0, 6);
-    }
+    if (cleanHex.length === 8) cleanHex = cleanHex.substring(0, 6);
     if (cleanHex.length !== 6 && cleanHex.length !== 3) return '#ffffff';
     const fullHex = cleanHex.length === 3
       ? cleanHex.split('').map((c) => c + c).join('')
@@ -96,44 +105,23 @@ export const AccessibilityToolbar = ({ isOpen, onClose }) => {
     return yiq >= 128 ? '#020617' : '#ffffff';
   };
 
-  // Curated quick-pick solid swatches for sector accents
   const QUICK_SWATCHES = [
-    '#2563EB', // Solid Royal Blue
-    '#0284C7', // Solid Sky Blue
-    '#06B6D4', // Solid Cyan
-    '#10B981', // Solid Emerald Green
-    '#16A34A', // Solid Green
-    '#84CC16', // Solid Lime
-    '#F59E0B', // Solid Amber
-    '#EA580C', // Solid Orange
-    '#DC2626', // Solid Red
-    '#EC4899', // Solid Pink
-    '#8B5CF6', // Solid Purple
-    '#64748B'  // Solid Slate
+    '#2563EB', '#0284C7', '#06B6D4', '#10B981',
+    '#16A34A', '#84CC16', '#F59E0B', '#EA580C',
+    '#DC2626', '#EC4899', '#8B5CF6', '#64748B'
   ];
 
-  // Curated deep background tones for sector canvases
   const QUICK_BG_SWATCHES = [
-    '#081225', // Deep Ocean / Rider Blue
-    '#061a14', // Deep Pine / Customer Green
-    '#1c1206', // Deep Warm Amber / Merchant
-    '#190a14', // Deep Burgundy / Admin
-    '#120a22', // Deep Royal Violet / Avatar
-    '#090e1a', // Midnight Navy / Landing
-    '#0a0d18', // Deep Charcoal / Auth
-    '#000000', // Pitch OLED Black
-    '#0F172A', // Slate 900 Canvas
-    '#1E293B', // Slate 800 Surface
-    '#140E08', // Warm Circadian
-    '#0A0F1D'  // Cobalt Night
+    '#081225', '#061a14', '#1c1206', '#190a14',
+    '#120a22', '#090e1a', '#0a0d18', '#000000',
+    '#0F172A', '#1E293B', '#140E08', '#0A0F1D'
   ];
 
-  // Sector Definitions for Sector Color Studio (Accents + Backgrounds)
   const SECTORS_LIST = [
     {
       id: 'rider',
-      label: 'Rider / Courier Sector',
-      description: 'Courier route cards, live telemetry HUD & active order badges',
+      label: 'Rider Portal',
+      description: 'Route cards, delivery status & rider badges',
       icon: Bike,
       accentKey: 'rider',
       defaultAccent: '#0284C7',
@@ -142,8 +130,8 @@ export const AccessibilityToolbar = ({ isOpen, onClose }) => {
     },
     {
       id: 'customer',
-      label: 'Customer Portal Sector',
-      description: 'Milestones tracking, address selector, favorites & restaurant cart',
+      label: 'Customer Portal',
+      description: 'Order tracking, addresses & restaurant cart',
       icon: Package,
       accentKey: 'customer',
       defaultAccent: '#10B981',
@@ -152,8 +140,8 @@ export const AccessibilityToolbar = ({ isOpen, onClose }) => {
     },
     {
       id: 'merchant',
-      label: 'Merchant / Kitchen Sector',
-      description: 'Kitchen tickets, food prep pipeline & incoming order cards',
+      label: 'Merchant Portal',
+      description: 'Kitchen queue, prep status & pickup alerts',
       icon: Store,
       accentKey: 'merchant',
       defaultAccent: '#F59E0B',
@@ -162,8 +150,8 @@ export const AccessibilityToolbar = ({ isOpen, onClose }) => {
     },
     {
       id: 'admin',
-      label: 'Admin Operations Sector',
-      description: 'System telemetry, fleet health overview, audit logs & dispute triage',
+      label: 'Admin Hub',
+      description: 'System health, audit logs & fleet overview',
       icon: ShieldCheck,
       accentKey: 'admin',
       defaultAccent: '#EC4899',
@@ -172,9 +160,9 @@ export const AccessibilityToolbar = ({ isOpen, onClose }) => {
     },
     {
       id: 'avatar',
-      label: '3D Human Sign Avatar Sector',
-      description: "Alex's sign suit piping, hologram stage glow & 3D canvas backdrop",
-      icon: Bot,
+      label: 'Human Sign Studio',
+      description: '3D human interpreter stage & backdrop',
+      icon: UserCheck,
       accentKey: 'avatar',
       defaultAccent: '#8B5CF6',
       bgKey: 'avatarBg',
@@ -182,8 +170,8 @@ export const AccessibilityToolbar = ({ isOpen, onClose }) => {
     },
     {
       id: 'landing',
-      label: 'Landing Page Sector',
-      description: 'Public marketing hero section, feature spotlights & registration portal',
+      label: 'Home Page',
+      description: 'Hero backdrop, highlights & demo cards',
       icon: Sparkles,
       accentKey: 'accent',
       defaultAccent: '#06B6D4',
@@ -192,8 +180,8 @@ export const AccessibilityToolbar = ({ isOpen, onClose }) => {
     },
     {
       id: 'auth',
-      label: 'Auth & Login Sector',
-      description: 'Role-based credentials portal, secure OTP & multi-role gate cards',
+      label: 'Sign In Screen',
+      description: 'Login, registration & quick-demo cards',
       icon: Lock,
       accentKey: 'accent',
       defaultAccent: '#06B6D4',
@@ -202,8 +190,8 @@ export const AccessibilityToolbar = ({ isOpen, onClose }) => {
     },
     {
       id: 'canvas',
-      label: 'Global Canvas & Card Surface',
-      description: 'Universal fallback background depth & elevated surface card panels',
+      label: 'Global Fallback',
+      description: 'Default background & elevated card surface',
       icon: Moon,
       accentKey: 'card',
       defaultAccent: '#1E293B',
@@ -212,795 +200,604 @@ export const AccessibilityToolbar = ({ isOpen, onClose }) => {
     }
   ];
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950 animate-fadeIn">
-      <div className="relative w-full max-w-2xl bg-slate-900 border-2 border-cyan-500 rounded-3xl p-5 sm:p-7 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col text-slate-100">
+  const activeSectorObj = SECTORS_LIST.find((s) => s.id === selectedSectorId) || SECTORS_LIST[0];
+  const activeSecBg = sectorColors[activeSectorObj.bgKey] || activeSectorObj.defaultBg;
+  const activeSecAccent = sectorColors[activeSectorObj.accentKey] || activeSectorObj.defaultAccent;
+  const ActiveSectorIcon = activeSectorObj.icon;
 
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+  const TABS = [
+    { id: 'display', label: 'Text & Font', sub: `${fontScale}% scale`, icon: Type, color: 'text-emerald-400' },
+    { id: 'themes', label: 'Vision Modes', sub: `${ACCESSIBILITY_THEMES.length} themes`, icon: Eye, color: 'text-cyan-400' },
+    { id: 'sectors', label: 'Sector Colors', sub: `${SECTORS_LIST.length} areas`, icon: Palette, color: 'text-teal-400' },
+    { id: 'alerts', label: 'Sensory Alerts', sub: 'Flash & audio', icon: Zap, color: 'text-purple-400' },
+    {
+      id: 'language',
+      label: 'Language',
+      sub: SUPPORTED_LANGUAGES.find((l) => l.code === language)?.nativeName || 'English',
+      icon: Globe,
+      color: 'text-amber-400'
+    }
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-xl animate-fadeIn">
+      <div className="relative w-full max-w-4xl glass-panel border border-white/15 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col text-slate-100">
+
+        {/* Top Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-slate-950/60">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-cyan-950 text-cyan-400 rounded-2xl border border-cyan-500 shadow-md">
-              <Sliders className="w-6 h-6" />
+            <div className="w-10 h-10 rounded-2xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-400">
+              <Sliders className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                Accessibility, Font & Sector Studio
-                <ShieldCheck className="w-5 h-5 text-emerald-400" />
+              <h2 className="text-lg font-extrabold text-white tracking-tight">
+                Accessibility & Display Studio
               </h2>
-              <p className="text-xs text-slate-400">Complete Font Scaling (80% - 200%), 7 Vision Modes & Sector Colors</p>
+              <p className="text-xs text-slate-400">
+                Adjust text size, vision contrast, portal colors, sensory alerts, and language
+              </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-slate-800 rounded-xl text-slate-400 hover:text-white transition"
+            className="p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition"
+            aria-label="Close Studio"
           >
-            <X className="w-6 h-6" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Studio Navigation Tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-950 border border-slate-800 rounded-2xl mb-5 overflow-x-auto text-xs font-bold scrollbar-none">
-          <button
-            onClick={() => setActiveTab('display')}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-2 whitespace-nowrap ${activeTab === 'display'
-              ? 'bg-emerald-500 text-slate-950 shadow-md font-extrabold'
-              : 'text-slate-400 hover:text-white hover:bg-slate-900'
-              }`}
-          >
-            <Type className="w-4 h-4" />
-            <span>Complete Font Size ({fontScale}%)</span>
-          </button>
+        {/* Main Body: Sidebar + Content */}
+        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
 
-          <button
-            onClick={() => setActiveTab('themes')}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-2 whitespace-nowrap ${activeTab === 'themes'
-              ? 'bg-cyan-500 text-slate-950 shadow-md font-extrabold'
-              : 'text-slate-400 hover:text-white hover:bg-slate-900'
-              }`}
-          >
-            <Eye className="w-4 h-4" />
-            <span>Vision Themes (7)</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('sectors')}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-2 whitespace-nowrap ${activeTab === 'sectors'
-              ? 'bg-teal-500 text-slate-950 shadow-md font-extrabold'
-              : 'text-slate-400 hover:text-white hover:bg-slate-900'
-              }`}
-          >
-            <Palette className="w-4 h-4" />
-            <span>Sector Colors ({SECTORS_LIST.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('alerts')}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-2 whitespace-nowrap ${activeTab === 'alerts'
-              ? 'bg-purple-500 text-slate-950 shadow-md font-extrabold'
-              : 'text-slate-400 hover:text-white hover:bg-slate-900'
-              }`}
-          >
-            <Zap className="w-4 h-4" />
-            <span>Sensory Alerts</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('language')}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-2 whitespace-nowrap ${activeTab === 'language'
-              ? 'bg-amber-500 text-slate-950 shadow-md font-extrabold'
-              : 'text-slate-400 hover:text-white hover:bg-slate-900'
-              }`}
-          >
-            <Globe className="w-4 h-4" />
-            <span>Language / ಭಾಷೆ / Idioma ({SUPPORTED_LANGUAGES.find(l => l.code === language)?.flag || '🌐'})</span>
-          </button>
-        </div>
-
-        {/* Content Body */}
-        <div className="flex-1 overflow-y-auto pr-1 space-y-6">
-
-          {/* ==================== TAB 1: COMPLETE FONT SIZE & TYPOGRAPHY ==================== */}
-          {activeTab === 'display' && (
-            <div className="space-y-6">
-
-              {/* Continuous Font Scale Slider & Stepper */}
-              <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Type className="w-4 h-4 text-emerald-400" />
-                    <span className="text-sm font-bold text-white">Continuous Font Scaling</span>
+          {/* Left Navigation Sidebar */}
+          <aside className="md:w-60 flex-shrink-0 border-b md:border-b-0 md:border-r border-white/10 bg-slate-950/40 p-3 flex md:flex-col gap-1.5 overflow-x-auto scrollbar-none">
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isSelected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-left transition whitespace-nowrap md:whitespace-normal ${
+                    isSelected
+                      ? 'bg-white/10 border border-white/15 text-white shadow-md'
+                      : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 flex-shrink-0 ${isSelected ? tab.color : 'text-slate-500'}`} />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold leading-tight">{tab.label}</div>
+                    <div className="text-[11px] text-slate-400 hidden md:block truncate">{tab.sub}</div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-1 bg-emerald-950 text-emerald-300 border border-emerald-800 rounded-lg text-xs font-mono font-extrabold shadow-sm">
-                      {fontScale}% Scale
-                    </span>
+                </button>
+              );
+            })}
+          </aside>
+
+          {/* Right Content Panel */}
+          <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+
+            {/* ==================== 1. TEXT & FONT ==================== */}
+            {activeTab === 'display' && (
+              <div className="space-y-6 animate-fadeIn">
+                <div>
+                  <h3 className="text-base font-bold text-white">Text Size & Reading Comfort</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Scale all text from 80% to 200% or pick a preset for outdoor readability.
+                  </p>
+                </div>
+
+                {/* Slider Card */}
+                <div className="p-4 bg-slate-950/70 rounded-2xl border border-white/10 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-300">Font Scale</span>
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-1 bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded-lg text-xs font-mono font-bold">
+                        {fontScale}%
+                      </span>
+                      <button
+                        onClick={() => changeFontScale(100)}
+                        className="text-xs text-slate-400 hover:text-emerald-400 flex items-center gap-1 transition"
+                      >
+                        <RotateCcw className="w-3 h-3" /> Reset
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3">
                     <button
-                      onClick={() => changeFontScale(100)}
-                      className="text-[11px] text-slate-400 hover:text-emerald-400 flex items-center gap-1 transition"
-                      title="Reset font to 100%"
+                      onClick={() => stepFontScale(-10)}
+                      disabled={fontScale <= 80}
+                      className="p-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-slate-200 border border-white/10 rounded-xl transition"
+                      aria-label="Decrease font size"
                     >
-                      <RotateCcw className="w-3 h-3" /> Reset 100%
+                      <Minus className="w-4 h-4" />
+                    </button>
+
+                    <input
+                      type="range"
+                      min="80"
+                      max="200"
+                      step="5"
+                      value={fontScale}
+                      onChange={(e) => changeFontScale(Number(e.target.value))}
+                      className="flex-1 h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-400"
+                    />
+
+                    <button
+                      onClick={() => stepFontScale(10)}
+                      disabled={fontScale >= 200}
+                      className="p-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-slate-200 border border-white/10 rounded-xl transition"
+                      aria-label="Increase font size"
+                    >
+                      <Plus className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 pt-1">
-                  <button
-                    onClick={() => stepFontScale(-10)}
-                    disabled={fontScale <= 80}
-                    className="p-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-slate-200 border border-slate-700 rounded-xl transition shadow flex items-center justify-center"
-                    title="Decrease font size (-10%)"
-                  >
-                    <Minus className="w-4 h-4" />
-                  </button>
-
-                  <input
-                    type="range"
-                    min="80"
-                    max="200"
-                    step="5"
-                    value={fontScale}
-                    onChange={(e) => changeFontScale(Number(e.target.value))}
-                    className="flex-1 h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-400"
-                  />
-
-                  <button
-                    onClick={() => stepFontScale(10)}
-                    disabled={fontScale >= 200}
-                    className="p-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-slate-200 border border-slate-700 rounded-xl transition shadow flex items-center justify-center"
-                    title="Increase font size (+10%)"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </button>
+                {/* Size Presets */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                    Quick Size Presets
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {FONT_SIZE_PRESETS.map((f) => {
+                      const isSelected = fontSize === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          onClick={() => setFontSize(f.id)}
+                          className={`p-3 rounded-2xl border text-left transition ${
+                            isSelected
+                              ? 'border-emerald-400 bg-emerald-500/15 text-white ring-1 ring-emerald-400'
+                              : 'border-white/10 bg-slate-950/60 hover:border-white/25 text-slate-300'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="font-bold text-sm">{f.label}</span>
+                            {isSelected && <Check className="w-4 h-4 text-emerald-400" />}
+                          </div>
+                          <p className="text-[11px] text-slate-400">{f.desc}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <div className="flex justify-between text-[10px] text-slate-500 font-mono px-1">
-                  <span>80% (Compact)</span>
-                  <span>100% (Standard)</span>
-                  <span>130% (Outdoor)</span>
-                  <span>150% (High-Vis)</span>
-                  <span>200% (Max WCAG)</span>
+                {/* Font Family & Spacing */}
+                <div className="p-4 bg-slate-950/70 rounded-2xl border border-white/10 space-y-4">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                    <BookOpen className="w-4 h-4 text-cyan-400" /> Font Style & Spacing
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {[
+                      { id: 'standard', name: 'Standard UI', desc: 'Clean geometric' },
+                      { id: 'lexend', name: 'Lexend', desc: 'High reading fluency' },
+                      { id: 'dyslexic', name: 'Dyslexia Assist', desc: 'Extra letter spacing' }
+                    ].map((font) => (
+                      <button
+                        key={font.id}
+                        onClick={() => setFontFamily(font.id)}
+                        className={`p-3 rounded-xl border text-left transition ${
+                          fontFamily === font.id
+                            ? 'border-cyan-400 bg-cyan-500/15 text-white font-bold'
+                            : 'border-white/10 bg-slate-900/70 hover:border-white/25 text-slate-300'
+                        }`}
+                      >
+                        <span className="block text-xs font-bold">{font.name}</span>
+                        <span className="text-[11px] text-slate-400 block mt-0.5">{font.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex items-center justify-between p-3 bg-slate-900/70 rounded-xl border border-white/10">
+                      <div>
+                        <span className="text-xs font-bold text-white block">Extra Line Spacing</span>
+                        <span className="text-[11px] text-slate-400">1.85x comfortable line height</span>
+                      </div>
+                      <ToggleSwitch
+                        checked={enhancedLineHeight}
+                        onChange={setEnhancedLineHeight}
+                        label="Extra Line Spacing"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between p-3 bg-slate-900/70 rounded-xl border border-white/10">
+                      <div>
+                        <span className="text-xs font-bold text-white block">Bolder Text</span>
+                        <span className="text-[11px] text-slate-400">Easier to read in sunlight</span>
+                      </div>
+                      <ToggleSwitch
+                        checked={highTextWeight}
+                        onChange={setHighTextWeight}
+                        label="Bolder Text"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Preview */}
+                <div className="p-4 bg-slate-950/70 rounded-2xl border border-white/10 space-y-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Live Preview ({fontScale}%)
+                  </span>
+                  <div className="p-4 rounded-xl bg-slate-900/80 border border-white/10 space-y-1.5">
+                    <h4 className="font-bold text-white">Order #SF-8924: Rider Has Arrived</h4>
+                    <p className="text-slate-300 text-sm">
+                      Alex is waiting outside unit 4B. Gate code 4022 confirmed.
+                    </p>
+                  </div>
                 </div>
               </div>
+            )}
 
-              {/* Complete 6 Font Size Presets */}
-              <div>
-                <label className="block text-sm font-bold text-slate-200 mb-2.5 flex items-center gap-2">
-                  <ZoomIn className="w-4 h-4 text-emerald-400" /> Complete Font Size Presets (WCAG 1.4.4)
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  {FONT_SIZE_PRESETS.map((f) => {
-                    const isSelected = fontSize === f.id;
+            {/* ==================== 2. VISION MODES ==================== */}
+            {activeTab === 'themes' && (
+              <div className="space-y-5 animate-fadeIn">
+                <div>
+                  <h3 className="text-base font-bold text-white">Vision & Contrast Modes</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Choose a display theme tailored for sunlight, night shifts, or colorblindness.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {ACCESSIBILITY_THEMES.map((item) => {
+                    const isSelected = theme === item.id;
                     return (
                       <button
-                        key={f.id}
-                        onClick={() => setFontSize(f.id)}
-                        className={`p-3.5 rounded-2xl border text-left transition flex flex-col justify-between group ${isSelected
-                          ? 'border-emerald-400 bg-emerald-950 text-emerald-300 font-bold shadow-lg ring-2 ring-emerald-500'
-                          : 'border-slate-800 bg-slate-950 hover:border-slate-700 text-slate-300'
-                          }`}
+                        key={item.id}
+                        onClick={() => setTheme(item.id)}
+                        className={`p-4 rounded-2xl border text-left transition flex flex-col justify-between ${
+                          isSelected
+                            ? 'border-cyan-400 bg-cyan-500/15 ring-1 ring-cyan-400 shadow-lg'
+                            : 'border-white/10 bg-slate-950/60 hover:border-white/25'
+                        }`}
                       >
-                        <div className="flex items-start justify-between mb-1.5">
-                          <span
-                            className="font-bold text-slate-100 block"
-                            style={{ fontSize: `${Math.max(12, Math.round(14 * (f.scale / 100)))}px` }}
-                          >
-                            {f.label}
-                          </span>
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-sm text-white">{item.name}</span>
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-200 font-semibold">
+                                {item.badge}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-400 mt-1">{item.desc}</p>
+                          </div>
                           {isSelected && (
-                            <div className="p-0.5 rounded-full bg-emerald-500 text-slate-950">
-                              <Check className="w-3 h-3 stroke-[3]" />
+                            <div className="p-1 rounded-full bg-cyan-400 text-slate-950">
+                              <Check className="w-3.5 h-3.5 stroke-[3]" />
                             </div>
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-400">{f.desc}</p>
                       </button>
                     );
                   })}
                 </div>
               </div>
+            )}
 
-              {/* Reading Assistance & Font Family */}
-              <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-4">
-                <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-cyan-400" /> Reading Ease & Dyslexia Enhancements
-                </h4>
+            {/* ==================== 3. SECTOR COLORS (FOCUSED & EASY) ==================== */}
+            {activeTab === 'sectors' && (
+              <div className="space-y-6 animate-fadeIn">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-base font-bold text-white">Portal & Sector Colors</h3>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Apply a preset palette or pick any portal below to customize its background and accent.
+                    </p>
+                  </div>
+                  <button
+                    onClick={resetSectorColors}
+                    className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-300 flex items-center gap-1.5 transition flex-shrink-0"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" /> Reset
+                  </button>
+                </div>
 
-                {/* Font Family Selector */}
+                {/* Quick Presets */}
                 <div>
-                  <label className="block text-xs text-slate-400 mb-2">Typography Font Family:</label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { id: 'standard', name: 'Inter / Standard', desc: 'Modern geometric UI' },
-                      { id: 'lexend', name: 'Lexend High-Fluency', desc: 'Engineered for reading speed' },
-                      { id: 'dyslexic', name: 'OpenDyslexic Assist', desc: 'Heavy bottom letter forms' }
-                    ].map((font) => (
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">
+                    1-Click Color Presets
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {SECTOR_PALETTE_PRESETS.map((preset) => (
                       <button
-                        key={font.id}
-                        onClick={() => setFontFamily(font.id)}
-                        className={`p-2.5 rounded-xl border text-left transition ${fontFamily === font.id
-                          ? 'border-cyan-400 bg-cyan-950 text-cyan-200 font-bold'
-                          : 'border-slate-800 bg-slate-900 hover:border-slate-700 text-slate-400'
-                          }`}
+                        key={preset.id}
+                        onClick={() => applySectorPreset(preset.id)}
+                        className="p-3 rounded-xl border border-white/10 bg-slate-950/60 hover:border-cyan-400/60 text-left transition group"
                       >
-                        <span className="block text-xs font-bold">{font.name}</span>
-                        <span className="text-[10px] text-slate-500 block mt-0.5">{font.desc}</span>
+                        <p className="text-xs font-bold text-white group-hover:text-cyan-300">{preset.name}</p>
+                        <div className="flex items-center gap-1.5 mt-2">
+                          <span className="w-3 h-3 rounded-full" style={{ backgroundColor: preset.colors.rider }} />
+                          <span className="w-3 h-3 rounded-full" style={{ backgroundColor: preset.colors.customer }} />
+                          <span className="w-3 h-3 rounded-full" style={{ backgroundColor: preset.colors.merchant }} />
+                          <span className="w-3 h-3 rounded-full" style={{ backgroundColor: preset.colors.avatar }} />
+                        </div>
                       </button>
                     ))}
                   </div>
                 </div>
 
-                {/* Text Formatting Toggles */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <label className="flex items-center justify-between p-3 bg-slate-900 rounded-xl border border-slate-800 cursor-pointer hover:border-slate-700">
-                    <div>
-                      <span className="text-xs font-bold text-slate-200 block">Enhanced Line Spacing</span>
-                      <span className="text-[10px] text-slate-400">1.85x line height for visual comfort</span>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={enhancedLineHeight}
-                      onChange={(e) => setEnhancedLineHeight(e.target.checked)}
-                      className="w-4 h-4 accent-cyan-400 rounded cursor-pointer"
-                    />
-                  </label>
-
-                  <label className="flex items-center justify-between p-3 bg-slate-900 rounded-xl border border-slate-800 cursor-pointer hover:border-slate-700">
-                    <div>
-                      <span className="text-xs font-bold text-slate-200 block">High Text Weight</span>
-                      <span className="text-[10px] text-slate-400">Bold text stroke for bright sunlight</span>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={highTextWeight}
-                      onChange={(e) => setHighTextWeight(e.target.checked)}
-                      className="w-4 h-4 accent-cyan-400 rounded cursor-pointer"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              {/* Live Interactive Typography Preview Sandbox */}
-              <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-2">
-                <span className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-cyan-400" /> Live Typography Preview ({fontScale}% Scale)
-                </span>
-
-                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2 shadow-inner">
-                  <h3 className="font-extrabold text-white">
-                    Order #SF-8924: Rider Has Arrived
-                  </h3>
-                  <p className="text-slate-300">
-                    Alex is waiting outside unit 4B with your warm thermal food parcel. Gate code 4022 confirmed.
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <span className="px-2.5 py-1 bg-cyan-950 text-cyan-300 border border-cyan-800 rounded-lg font-bold text-xs">
-                      ASL Gesture: HELLO
-                    </span>
-                    <button className="px-3 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-lg text-xs transition">
-                      Confirm Delivery
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Reduced Motion Toggle */}
-              <div className="flex items-center justify-between p-4 bg-slate-950 rounded-2xl border border-slate-800">
+                {/* Step 1: Pick Sector */}
                 <div>
-                  <span className="font-bold text-sm text-white flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-amber-400" /> Reduced Motion Mode
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">
+                    1. Choose Area to Customize
                   </span>
-                  <p className="text-xs text-slate-400 mt-0.5">Replaces 3D WebGL animations with static visual sign cards</p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={reducedMotion}
-                  onChange={(e) => setReducedMotion(e.target.checked)}
-                  className="w-5 h-5 accent-amber-500 rounded cursor-pointer"
-                />
-              </div>
-
-            </div>
-          )}
-
-          {/* ==================== TAB 2: ACCESSIBILITY THEMES ==================== */}
-          {activeTab === 'themes' && (
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-sm font-bold text-slate-200 mb-1 flex items-center gap-2">
-                  <Eye className="w-4 h-4 text-cyan-400" /> Specialized Contrast & Vision Assist Modes
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Engineered for WCAG 2.1 compliance, colorblindness support, outdoor sunlight, and OLED power saving.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {ACCESSIBILITY_THEMES.map((t) => {
-                  const isSelected = theme === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      onClick={() => setTheme(t.id)}
-                      className={`p-4 rounded-2xl border text-left transition flex flex-col justify-between group ${isSelected
-                        ? 'border-cyan-400 bg-cyan-950 text-cyan-100 ring-2 ring-cyan-500 shadow-xl'
-                        : 'border-slate-800 bg-slate-950 hover:border-slate-700 hover:bg-slate-900 text-slate-300'
-                        }`}
-                    >
-                      <div className="flex items-start justify-between mb-2">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm text-white">{t.name}</span>
-                            <span className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold uppercase tracking-wider ${t.id === 'neon' ? 'bg-cyan-500 text-slate-950' :
-                              t.id === 'solar-light' ? 'bg-amber-400 text-slate-950' :
-                                t.id === 'oled-midnight' ? 'bg-emerald-500 text-slate-950' :
-                                  'bg-slate-800 text-slate-300'
-                              }`}>
-                              {t.badge}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-400 mt-1">{t.desc}</p>
-                        </div>
-                        {isSelected && (
-                          <div className="p-1 rounded-full bg-cyan-500 text-slate-950 shadow-md">
-                            <Check className="w-3.5 h-3.5 stroke-[3]" />
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Visual Palette Preview Strip */}
-                      <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-800">
-                        <span className="text-[10px] text-slate-500 font-mono">Palette:</span>
-                        <div className="flex items-center gap-1">
-                          {t.id === 'neon' && (
-                            <>
-                              <span className="w-3.5 h-3.5 rounded-full bg-black border border-white" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#00FFFF]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#00FF66]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#FFFF00]" />
-                            </>
-                          )}
-                          {t.id === 'solar-light' && (
-                            <>
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#F8FAFC] border border-slate-300" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#0F172A]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#0284C7]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#059669]" />
-                            </>
-                          )}
-                          {t.id === 'tritanopia' && (
-                            <>
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#0C101B]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#7C3AED]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#F59E0B]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#EC4899]" />
-                            </>
-                          )}
-                          {t.id === 'protanopia' && (
-                            <>
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#0A0F1D]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#2563EB]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#FBBF24]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#38BDF8]" />
-                            </>
-                          )}
-                          {t.id === 'oled-midnight' && (
-                            <>
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#000000] border border-slate-700" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#050811]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#38BDF8]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#4ADE80]" />
-                            </>
-                          )}
-                          {t.id === 'amber-night' && (
-                            <>
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#140E08]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#B45309]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#F59E0B]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#FEF3C7]" />
-                            </>
-                          )}
-                          {t.id === 'dark' && (
-                            <>
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#0F172A]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#1E293B]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#06B6D4]" />
-                              <span className="w-3.5 h-3.5 rounded-full bg-[#10B981]" />
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* ==================== TAB 3: SECTOR COLOR STUDIO ==================== */}
-          {activeTab === 'sectors' && (
-            <div className="space-y-6">
-
-              {/* Presets Bar */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-cyan-400" /> Quick Sector Presets
-                  </label>
-                  <button
-                    onClick={resetSectorColors}
-                    className="text-xs text-slate-400 hover:text-cyan-400 flex items-center gap-1 transition"
-                  >
-                    <RefreshCw className="w-3 h-3" /> Reset Sectors
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {SECTOR_PALETTE_PRESETS.map((preset) => (
-                    <button
-                      key={preset.id}
-                      onClick={() => applySectorPreset(preset.id)}
-                      className="p-2.5 rounded-xl border border-slate-800 bg-slate-950 hover:border-cyan-500 text-left transition flex items-center justify-between group"
-                    >
-                      <div>
-                        <p className="text-xs font-bold text-white group-hover:text-cyan-300">{preset.name}</p>
-                        <div className="flex items-center gap-1 mt-1.5">
-                          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: preset.colors.rider }} title="Rider Accent" />
-                          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: preset.colors.customer }} title="Customer Accent" />
-                          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: preset.colors.merchant }} title="Merchant Accent" />
-                          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: preset.colors.admin || '#EC4899' }} title="Admin Accent" />
-                          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: preset.colors.avatar }} title="Avatar Accent" />
-                          <span className="w-2.5 h-2.5 rounded border border-slate-600" style={{ backgroundColor: preset.colors.bg || '#0F172A' }} title="Background" />
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Live Sector Harmony & Backgrounds Preview Bar */}
-              <div className="p-3.5 bg-slate-950 rounded-2xl border border-slate-800 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider block">
-                    Live Sector Harmony & Backgrounds
-                  </span>
-                  {activeSectorKey && (
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-bold">
-                      Current Sector: {activeSectorKey.toUpperCase()}
-                    </span>
-                  )}
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {SECTORS_LIST.map((sec) => {
-                    const secAccent = sectorColors[sec.accentKey] || sec.defaultAccent;
-                    const secBg = sectorColors[sec.bgKey] || sec.defaultBg;
-                    const Icon = sec.icon;
-                    const isActive = activeSectorKey === sec.id;
-
-                    return (
-                      <div
-                        key={sec.id}
-                        className={`p-2.5 rounded-xl border transition-all flex flex-col justify-between ${
-                          isActive ? 'ring-2 ring-cyan-400 shadow-lg' : ''
-                        }`}
-                        style={{
-                          backgroundColor: secBg,
-                          borderColor: secAccent
-                        }}
-                      >
-                        <div className="flex items-center justify-between mb-1.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {SECTORS_LIST.map((sec) => {
+                      const secAccent = sectorColors[sec.accentKey] || sec.defaultAccent;
+                      const secBg = sectorColors[sec.bgKey] || sec.defaultBg;
+                      const Icon = sec.icon;
+                      const isSelected = selectedSectorId === sec.id;
+                      return (
+                        <button
+                          key={sec.id}
+                          onClick={() => setSelectedSectorId(sec.id)}
+                          className={`p-2.5 rounded-xl border text-left transition flex items-center gap-2 ${
+                            isSelected
+                              ? 'border-cyan-400 ring-1 ring-cyan-400 bg-white/10'
+                              : 'border-white/10 bg-slate-950/60 hover:border-white/25'
+                          }`}
+                        >
                           <span
-                            className="w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs shadow"
-                            style={{
-                              backgroundColor: secAccent,
-                              color: getContrastColor(secAccent)
-                            }}
+                            className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+                            style={{ backgroundColor: secAccent, color: getContrastColor(secAccent) }}
                           >
                             <Icon className="w-3.5 h-3.5" />
                           </span>
-                          {isActive && (
-                            <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-cyan-400 text-slate-950">
-                              ACTIVE
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-xs font-bold text-white truncate block">{sec.label.split(' /')[0]}</span>
-                        <div className="flex items-center justify-between text-[10px] font-mono text-slate-300 mt-1 pt-1 border-t border-white/10">
-                          <span className="truncate">BG: {secBg}</span>
-                          <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: secAccent }} />
+                          <div className="min-w-0">
+                            <span className="text-xs font-bold text-white block truncate">{sec.label}</span>
+                            <span className="text-[10px] font-mono text-slate-400 block truncate">{secBg}</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Step 2: Focused Editor for Selected Sector */}
+                <div
+                  className="p-5 rounded-2xl border transition space-y-4"
+                  style={{ backgroundColor: activeSecBg, borderColor: activeSecAccent }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="w-9 h-9 rounded-xl flex items-center justify-center shadow"
+                        style={{ backgroundColor: activeSecAccent, color: getContrastColor(activeSecAccent) }}
+                      >
+                        <ActiveSectorIcon className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-white">{activeSectorObj.label}</h4>
+                        <p className="text-xs text-slate-300">{activeSectorObj.description}</p>
+                      </div>
+                    </div>
+
+                    <span
+                      className="px-3 py-1 rounded-full text-xs font-bold"
+                      style={{ backgroundColor: activeSecAccent, color: getContrastColor(activeSecAccent) }}
+                    >
+                      Live Preview
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-white/10">
+                    {/* Background Picker */}
+                    <div className="p-3 rounded-xl bg-slate-950/80 border border-white/10 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-200">Background Color</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-mono text-slate-400">{activeSecBg}</span>
+                          <label className="relative cursor-pointer w-6 h-6 rounded-md overflow-hidden border border-white/20">
+                            <input
+                              type="color"
+                              value={activeSecBg}
+                              onChange={(e) => updateSectorColor(activeSectorObj.bgKey, e.target.value)}
+                              className="absolute -top-4 -left-4 w-16 h-16 cursor-pointer opacity-0"
+                            />
+                            <span className="w-full h-full block" style={{ backgroundColor: activeSecBg }} />
+                          </label>
                         </div>
                       </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {QUICK_BG_SWATCHES.map((swatch) => (
+                          <button
+                            key={swatch}
+                            onClick={() => updateSectorColor(activeSectorObj.bgKey, swatch)}
+                            className={`w-5 h-5 rounded-md transition-transform ${
+                              activeSecBg.toLowerCase() === swatch.toLowerCase()
+                                ? 'scale-115 ring-2 ring-white'
+                                : 'hover:scale-110 border border-white/20'
+                            }`}
+                            style={{ backgroundColor: swatch }}
+                            title={swatch}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Accent Picker */}
+                    <div className="p-3 rounded-xl bg-slate-950/80 border border-white/10 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-200">Accent & Buttons</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-mono text-slate-400">{activeSecAccent}</span>
+                          <label className="relative cursor-pointer w-6 h-6 rounded-md overflow-hidden border border-white/20">
+                            <input
+                              type="color"
+                              value={activeSecAccent}
+                              onChange={(e) => updateSectorColor(activeSectorObj.accentKey, e.target.value)}
+                              className="absolute -top-4 -left-4 w-16 h-16 cursor-pointer opacity-0"
+                            />
+                            <span className="w-full h-full block" style={{ backgroundColor: activeSecAccent }} />
+                          </label>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {QUICK_SWATCHES.map((swatch) => (
+                          <button
+                            key={swatch}
+                            onClick={() => updateSectorColor(activeSectorObj.accentKey, swatch)}
+                            className={`w-5 h-5 rounded-md transition-transform ${
+                              activeSecAccent.toLowerCase() === swatch.toLowerCase()
+                                ? 'scale-115 ring-2 ring-white'
+                                : 'hover:scale-110'
+                            }`}
+                            style={{ backgroundColor: swatch }}
+                            title={swatch}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ==================== 4. SENSORY ALERTS & MOTION ==================== */}
+            {activeTab === 'alerts' && (
+              <div className="space-y-4 animate-fadeIn">
+                <div>
+                  <h3 className="text-base font-bold text-white">Sensory Alerts & Motion</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Configure visual flashes, vibrations, voice readout, and 3D motion preferences.
+                  </p>
+                </div>
+
+                {/* Screen Flash */}
+                <div className="flex items-center justify-between gap-4 p-4 bg-slate-950/70 rounded-2xl border border-white/10">
+                  <div className="flex items-start gap-3">
+                    <Zap className="w-5 h-5 text-cyan-400 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <span className="font-bold text-sm text-white block">Screen Flash Alerts</span>
+                      <p className="text-xs text-slate-400">Flashes the screen brightly for new customer messages</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => triggerVisualAlert('cyan')}
+                      className="px-3 py-1 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25 text-xs rounded-lg border border-cyan-500/30 font-semibold transition"
+                    >
+                      Test
+                    </button>
+                    <ToggleSwitch checked={flashAlerts} onChange={setFlashAlerts} label="Screen Flash Alerts" />
+                  </div>
+                </div>
+
+                {/* Haptic */}
+                <div className="flex items-center justify-between gap-4 p-4 bg-slate-950/70 rounded-2xl border border-white/10">
+                  <div className="flex items-start gap-3">
+                    <Activity className="w-5 h-5 text-emerald-400 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <span className="font-bold text-sm text-white block">Haptic Vibration</span>
+                      <p className="text-xs text-slate-400">Distinct vibration patterns for incoming order updates</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => triggerVisualAlert('gold')}
+                      className="px-3 py-1 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 text-xs rounded-lg border border-emerald-500/30 font-semibold transition"
+                    >
+                      Test
+                    </button>
+                    <ToggleSwitch checked={hapticAlerts} onChange={setHapticAlerts} label="Haptic Vibration" />
+                  </div>
+                </div>
+
+                {/* Voice Readout */}
+                <div className="flex items-center justify-between gap-4 p-4 bg-slate-950/70 rounded-2xl border border-white/10">
+                  <div className="flex items-start gap-3">
+                    <Volume2 className="w-5 h-5 text-purple-400 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <span className="font-bold text-sm text-white block">Voice Readout</span>
+                      <p className="text-xs text-slate-400">Speaks rider quick-sign replies aloud for hearing customers</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => speakText('SignShift speech system test. Your rider has arrived outside.')}
+                      className="px-3 py-1 bg-purple-500/15 text-purple-300 hover:bg-purple-500/25 text-xs rounded-lg border border-purple-500/30 font-semibold transition"
+                    >
+                      Test
+                    </button>
+                    <ToggleSwitch checked={soundAlerts} onChange={setSoundAlerts} label="Voice Readout" />
+                  </div>
+                </div>
+
+                {/* Reduced Motion */}
+                <div className="flex items-center justify-between gap-4 p-4 bg-slate-950/70 rounded-2xl border border-white/10">
+                  <div className="flex items-start gap-3">
+                    <Sparkles className="w-5 h-5 text-amber-400 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <span className="font-bold text-sm text-white block">Reduced Motion Mode</span>
+                      <p className="text-xs text-slate-400">Replaces 3D animations with high-visibility static sign cards</p>
+                    </div>
+                  </div>
+                  <ToggleSwitch checked={reducedMotion} onChange={setReducedMotion} label="Reduced Motion Mode" />
+                </div>
+              </div>
+            )}
+
+            {/* ==================== 5. LANGUAGE ==================== */}
+            {activeTab === 'language' && (
+              <div className="space-y-4 animate-fadeIn">
+                <div>
+                  <h3 className="text-base font-bold text-white">App Language</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Translate navigation, portals, and sign phrases across the entire platform.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {SUPPORTED_LANGUAGES.map((lang) => {
+                    const isSelected = language === lang.code;
+                    return (
+                      <button
+                        key={lang.code}
+                        onClick={() => {
+                          setLanguage(lang.code);
+                          triggerVisualAlert('cyan');
+                        }}
+                        className={`p-4 rounded-2xl border text-left transition ${
+                          isSelected
+                            ? 'border-amber-400 bg-amber-500/15 ring-1 ring-amber-400 shadow-lg'
+                            : 'border-white/10 bg-slate-950/60 hover:border-white/25'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2.5">
+                            <span className="text-2xl">{lang.flag}</span>
+                            <div>
+                              <span className="font-bold text-sm text-white block">{lang.nativeName || lang.name}</span>
+                              <span className="text-xs text-slate-400">{lang.name}</span>
+                            </div>
+                          </div>
+                          {isSelected && (
+                            <div className="p-1 rounded-full bg-amber-400 text-slate-950">
+                              <Check className="w-3.5 h-3.5 stroke-[3]" />
+                            </div>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-400 italic border-t border-white/10 pt-2">
+                          {lang.sampleMsg}
+                        </p>
+                      </button>
                     );
                   })}
                 </div>
               </div>
+            )}
 
-              {/* Individual Sector Color Selectors (Accent & Background for Every Sector) */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                  Customize the Accent & Background Color of Every Sector
-                </h4>
-
-                {SECTORS_LIST.map((sector) => {
-                  const Icon = sector.icon;
-                  const currentAccent = sectorColors[sector.accentKey] || sector.defaultAccent;
-                  const currentBg = sectorColors[sector.bgKey] || sector.defaultBg;
-                  const isActive = activeSectorKey === sector.id;
-
-                  return (
-                    <div
-                      key={sector.id}
-                      className={`p-3.5 rounded-2xl border transition ${
-                        isActive ? 'border-cyan-500/80 shadow-lg' : 'border-slate-800 hover:border-slate-700'
-                      }`}
-                      style={{ backgroundColor: `${currentBg}cc` }}
-                    >
-                      {/* Sector Header */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                        <div className="flex items-center gap-2.5">
-                          <div
-                            className="w-8 h-8 rounded-xl flex items-center justify-center shadow-md font-bold"
-                            style={{
-                              backgroundColor: currentAccent,
-                              color: getContrastColor(currentAccent),
-                              border: `1px solid ${currentAccent}`
-                            }}
-                          >
-                            <Icon className="w-4 h-4" />
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-sm text-white block">{sector.label}</span>
-                              {isActive && (
-                                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-400 text-slate-950">
-                                  Viewing Now
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-[11px] text-slate-400 block">{sector.description}</span>
-                          </div>
-                        </div>
-
-                        {/* Live Combined Mini Badge Preview */}
-                        <div
-                          className="px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-2 shadow-inner"
-                          style={{
-                            backgroundColor: currentBg,
-                            borderColor: currentAccent,
-                            color: getContrastColor(currentBg)
-                          }}
-                        >
-                          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: currentAccent }} />
-                          <span>Sector Preview</span>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-white/10">
-                        {/* 1. SECTOR BACKGROUND COLOR */}
-                        <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                              <Moon className="w-3.5 h-3.5 text-cyan-400" /> Sector Background
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[11px] font-mono font-bold px-2 py-0.5 bg-slate-900 border border-slate-800 rounded text-slate-300">
-                                {currentBg}
-                              </span>
-                              <label className="relative cursor-pointer w-6 h-6 rounded-md overflow-hidden border border-slate-700 shadow flex items-center justify-center">
-                                <input
-                                  type="color"
-                                  value={currentBg}
-                                  onChange={(e) => updateSectorColor(sector.bgKey, e.target.value)}
-                                  className="absolute -top-4 -left-4 w-16 h-16 cursor-pointer opacity-0"
-                                />
-                                <span className="w-full h-full block" style={{ backgroundColor: currentBg }} />
-                              </label>
-                            </div>
-                          </div>
-
-                          {/* Quick Deep BG Swatches */}
-                          <div className="flex items-center gap-1 overflow-x-auto pt-0.5 scrollbar-none">
-                            {QUICK_BG_SWATCHES.map((bgSwatch) => (
-                              <button
-                                key={bgSwatch}
-                                onClick={() => updateSectorColor(sector.bgKey, bgSwatch)}
-                                className={`w-5 h-5 rounded-md flex-shrink-0 transition-transform ${
-                                  currentBg.toLowerCase() === bgSwatch.toLowerCase()
-                                    ? 'scale-125 ring-2 ring-white shadow-md'
-                                    : 'hover:scale-110 border border-white/20'
-                                }`}
-                                style={{ backgroundColor: bgSwatch }}
-                                title={`Set BG to ${bgSwatch}`}
-                              />
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* 2. SECTOR ACCENT COLOR */}
-                        <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                              <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Sector Accent & Badges
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[11px] font-mono font-bold px-2 py-0.5 bg-slate-900 border border-slate-800 rounded text-slate-300">
-                                {currentAccent}
-                              </span>
-                              <label className="relative cursor-pointer w-6 h-6 rounded-md overflow-hidden border border-slate-700 shadow flex items-center justify-center">
-                                <input
-                                  type="color"
-                                  value={currentAccent}
-                                  onChange={(e) => updateSectorColor(sector.accentKey, e.target.value)}
-                                  className="absolute -top-4 -left-4 w-16 h-16 cursor-pointer opacity-0"
-                                />
-                                <span className="w-full h-full block" style={{ backgroundColor: currentAccent }} />
-                              </label>
-                            </div>
-                          </div>
-
-                          {/* Quick Accent Swatches */}
-                          <div className="flex items-center gap-1 overflow-x-auto pt-0.5 scrollbar-none">
-                            {QUICK_SWATCHES.map((swatch) => (
-                              <button
-                                key={swatch}
-                                onClick={() => updateSectorColor(sector.accentKey, swatch)}
-                                className={`w-5 h-5 rounded-md flex-shrink-0 transition-transform ${
-                                  currentAccent.toLowerCase() === swatch.toLowerCase()
-                                    ? 'scale-125 ring-2 ring-white shadow-md'
-                                    : 'hover:scale-110 shadow-sm'
-                                }`}
-                                style={{ backgroundColor: swatch }}
-                                title={`Set Accent to ${swatch}`}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-            </div>
-          )}
-
-          {/* ==================== TAB 4: SENSORY ALERTS ==================== */}
-          {activeTab === 'alerts' && (
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-sm font-bold text-slate-200 mb-1">Visual & Sensory Notification Triggers</h3>
-                <p className="text-xs text-slate-400">Essential cues for deaf, hard-of-hearing and non-verbal couriers.</p>
-              </div>
-
-              {/* Flash Alerts Toggle */}
-              <div className="flex items-center justify-between p-4 bg-slate-950 rounded-2xl border border-slate-800">
-                <div>
-                  <span className="font-bold text-sm text-white flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-cyan-400" /> Screen Flash Alerts
-                  </span>
-                  <p className="text-xs text-slate-400 mt-0.5">Flashes screen brightly for incoming customer updates</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => triggerVisualAlert('cyan')}
-                    className="px-2.5 py-1 bg-cyan-950 text-cyan-400 hover:bg-cyan-900 text-xs rounded-lg border border-cyan-800 font-semibold"
-                  >
-                    Test Flash
-                  </button>
-                  <input
-                    type="checkbox"
-                    checked={flashAlerts}
-                    onChange={(e) => setFlashAlerts(e.target.checked)}
-                    className="w-5 h-5 accent-cyan-500 rounded cursor-pointer"
-                  />
-                </div>
-              </div>
-
-              {/* Haptic Vibrations Toggle */}
-              <div className="flex items-center justify-between p-4 bg-slate-950 rounded-2xl border border-slate-800">
-                <div>
-                  <span className="font-bold text-sm text-white flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-emerald-400" /> Haptic Phone Vibration
-                  </span>
-                  <p className="text-xs text-slate-400 mt-0.5">Patterned vibration feedback on critical order events</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => triggerVisualAlert('gold')}
-                    className="px-2.5 py-1 bg-emerald-950 text-emerald-400 hover:bg-emerald-900 text-xs rounded-lg border border-emerald-800 font-semibold"
-                  >
-                    Test Haptic
-                  </button>
-                  <input
-                    type="checkbox"
-                    checked={hapticAlerts}
-                    onChange={(e) => setHapticAlerts(e.target.checked)}
-                    className="w-5 h-5 accent-emerald-500 rounded cursor-pointer"
-                  />
-                </div>
-              </div>
-
-              {/* Sound & Speech Synthesis Toggle */}
-              <div className="flex items-center justify-between p-4 bg-slate-950 rounded-2xl border border-slate-800">
-                <div>
-                  <span className="font-bold text-sm text-white flex items-center gap-2">
-                    <Volume2 className="w-4 h-4 text-purple-400" /> Audio Readout for Hearing Users
-                  </span>
-                  <p className="text-xs text-slate-400 mt-0.5">Converts rider quick signs into spoken speech synthesis for customers</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => speakText("SignShift Speech System test. Your rider has arrived outside.")}
-                    className="px-2.5 py-1 bg-purple-950 text-purple-400 hover:bg-purple-900 text-xs rounded-lg border border-purple-800 font-semibold"
-                  >
-                    Test Voice
-                  </button>
-                  <input
-                    type="checkbox"
-                    checked={soundAlerts}
-                    onChange={(e) => setSoundAlerts(e.target.checked)}
-                    className="w-5 h-5 accent-purple-500 rounded cursor-pointer"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ==================== TAB 5: MULTI-LANGUAGE LOCALIZATION ==================== */}
-          {activeTab === 'language' && (
-            <div className="space-y-5">
-              <div>
-                <h3 className="text-sm font-bold text-slate-200 mb-1 flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-amber-400" /> Complete System Translation Across All Sectors
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Select a language to convert all sectors (Rider, Customer, Merchant, Admin, Sign Studio, and Navigation).
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {SUPPORTED_LANGUAGES.map((lang) => {
-                  const isSelected = language === lang.code;
-                  return (
-                    <button
-                      key={lang.code}
-                      onClick={() => {
-                        setLanguage(lang.code);
-                        triggerVisualAlert('cyan');
-                      }}
-                      className={`p-4 rounded-2xl border text-left transition flex flex-col justify-between group ${isSelected
-                        ? 'border-amber-400 bg-amber-950 text-amber-100 ring-2 ring-amber-500 shadow-xl'
-                        : 'border-slate-800 bg-slate-950 hover:border-slate-700 hover:bg-slate-900 text-slate-300'
-                        }`}
-                    >
-                      <div className="flex items-start justify-between mb-2">
-                        <div className="flex items-center gap-2.5">
-                          <span className="text-2xl">{lang.flag}</span>
-                          <div>
-                            <span className="font-bold text-sm text-white block">{lang.nativeName || lang.name}</span>
-                            <span className="text-xs text-slate-400">{lang.name}</span>
-                          </div>
-                        </div>
-                        {isSelected && (
-                          <div className="p-1 rounded-full bg-amber-400 text-slate-950 shadow-md">
-                            <Check className="w-3.5 h-3.5 stroke-[3]" />
-                          </div>
-                        )}
-                      </div>
-                      <div className="mt-2 pt-2 border-t border-slate-800">
-                        <span className="text-[10px] text-slate-500 font-mono block">Sample Translation:</span>
-                        <p className="text-xs text-slate-300 italic mt-0.5">{lang.sampleMsg}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
+          </div>
         </div>
 
         {/* Footer */}
-        <div className="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between">
+        <div className="px-6 py-4 border-t border-white/10 bg-slate-950/60 flex items-center justify-between">
           <button
             onClick={() => {
               setTheme('dark');
@@ -1011,16 +808,16 @@ export const AccessibilityToolbar = ({ isOpen, onClose }) => {
               setHapticAlerts(true);
               setFlashAlerts(true);
             }}
-            className="text-xs text-slate-400 hover:text-cyan-400 flex items-center gap-1 transition"
+            className="text-xs font-semibold text-slate-400 hover:text-cyan-400 flex items-center gap-1.5 transition"
           >
-            <RotateCcw className="w-3.5 h-3.5" /> Reset All Defaults
+            <RotateCcw className="w-3.5 h-3.5" /> Reset All to Default
           </button>
 
           <button
             onClick={onClose}
-            className="px-6 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl shadow-lg transition flex items-center gap-1.5"
+            className="px-6 py-2.5 bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-extrabold rounded-xl shadow-lg hover:brightness-110 transition flex items-center gap-1.5 text-sm"
           >
-            <CheckCircle2 className="w-4 h-4" /> Save & Apply
+            <CheckCircle2 className="w-4 h-4" /> Done
           </button>
         </div>
 
